@@ -1,0 +1,819 @@
+﻿
+@{
+    ViewBag.Title = "Maintain";
+}
+
+<h2>Maintain</h2>
+
+<div class="row">
+    <div class="col">
+        <form method="get" action="@Url.Action("Maintain", "Maintain")">
+            <select name="staffId" onchange="this.form.submit()">
+                <option value="">Select Staff</option>
+                @foreach (var staff in ViewBag.AllStaffs as List<Assignment_3.Models.staffs>)
+                {
+                    <option value="@staff.staff_id" @(Request.QueryString["staffId"] == staff.staff_id.ToString() ? "selected" : "")>
+                        @staff.first_name @staff.last_name
+                    </option>
+                }
+            </select>
+        </form>
+        <br />
+        <div class="card">
+            <div class="card-body">
+                <table style="border-spacing:30px">
+                    @if (Model.SelectedStaff != null )
+                    {
+                        <tr>
+                            <td>First Name:</td>
+                            <td style="padding: 10px;"> <input value="@Model.SelectedStaff.first_name" readonly size="10" /></td>
+                        </tr>
+                        <tr>
+                            <td>Last Name:</td>
+                            <td style="padding: 10px;"> <input value="@Model.SelectedStaff.last_name" readonly size="10" /></td>
+                        </tr>
+                        <tr>
+                            <td>Staff Id:</td>
+                            <td style="padding: 10px;"> <input value="@Model.SelectedStaff.staff_id" readonly size="5" /></td>
+                        </tr>
+                        <tr>
+                            <td>Email:</td>
+                            <td style="padding: 10px;"> <input value="@Model.SelectedStaff.email" readonly size="30" /></td>
+                        </tr>
+                        <tr>
+                            <td>Phone:</td>
+                            <td style="padding: 10px;"> <input value="@Model.SelectedStaff.phone" readonly size="10" /></td>
+                        </tr>
+                        <tr>
+                            <td>Active:</td>
+                            <td style="padding: 10px;"> <input value="@Model.SelectedStaff.active" readonly size="5" /></td>
+                        </tr>
+                        <tr>
+                            <td>Store:</td>
+                            <td style="padding: 10px;">
+                                @{
+                                    var storeList = ViewBag.StoreList as IEnumerable<Assignment_3.Models.stores>;
+                                    var storeName = storeList?.FirstOrDefault(s => s.store_id == Model.SelectedStaff.store_id)?.store_name;
+                                }
+                                <input value="@storeName" readonly size="15" />
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Maneger ID:</td>
+                            <td style="padding: 10px;"> <input value="@Model.SelectedStaff.manager_id" readonly size="5" /></td>
+                        </tr>
+                        <tr>
+                            <td>Sales</td>
+                            <td style="padding: 10px;">
+                                <div style="width:250px; height:150px; overflow:auto; border:1px solid #ccc; padding:5px;">
+                                    @if (Model.StaffSales.ContainsKey(Model.SelectedStaff.staff_id))
+                                    {
+                                        foreach (var item in Model.StaffSales[Model.SelectedStaff.staff_id])
+                                        {
+                                            <ul>
+                                                <li>@item</li>
+
+                                            </ul>
+
+                                        }
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </table>
+            </div>
+
+        </div>
+        <br />
+        <div>
+            <button type="button" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#staffEditModal">
+                Edit
+            </button>
+            <!-- The Modal -->
+            <div class="modal" id="staffEditModal">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+
+                        <!-- Modal Header -->
+                        <div class="modal-header">
+                            <h4 class="modal-title">Edit Staff</h4>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+
+                        <!-- Modal body -->
+                        <div class="modal-body">
+                            @if (Model.SelectedStaff != null)
+                            {
+                                using (Html.BeginForm("EditStaff", "Maintain", FormMethod.Post))
+                                {
+                                    @Html.Hidden("staff_id", (int)Model.SelectedStaff.staff_id)
+                                    <div class="mb-2">
+                                        <label>First Name:</label>
+                                        <input name="first_name" value="@Model.SelectedStaff.first_name" class="form-control" />
+                                    </div>
+                                    <div class="mb-2">
+                                        <label>Last Name:</label>
+                                        <input name="last_name" value="@Model.SelectedStaff.last_name" class="form-control" />
+                                    </div>
+                                    <div class="mb-2">
+                                        <label>Email:</label>
+                                        <input name="email" value="@Model.SelectedStaff.email" class="form-control" />
+                                    </div>
+                                    <div class="mb-2">
+                                        <label>Phone:</label>
+                                        <input name="phone" value="@Model.SelectedStaff.phone" class="form-control" />
+                                    </div>
+                                    <div class="mb-2">
+                                        <label>Active:</label>
+                                        <input name="active" value="@Model.SelectedStaff.active" class="form-control" />
+                                    </div>
+                                    <div class="mb-2">
+                                        <label>Store:</label>
+                                        <select name="store_id" class="form-control">
+                                            @foreach (var store in ViewBag.StoreList as List<Assignment_3.Models.stores>)
+                                            {
+                                                <option value="@store.store_id" @(store.store_id == Model.SelectedStaff.store_id ? "selected" : "")>
+                                                    @store.store_name
+                                                </option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <div class="mb-2">
+                                        <label>Manager ID:</label>
+                                        <input name="manager_id" value="@Model.SelectedStaff.manager_id" class="form-control" />
+                                    </div>
+                                    <button type="submit" class="btn btn-success">Save</button>
+                                    <button type="button" class="btn btn-danger" data-bs-dismiss="modal">Cancel</button>
+                                }
+                            }
+                            else
+                            {
+                                <span>No staff selected.</span>
+                            }
+
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+            <button type="button" class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#staffUpdateModal">
+                Update
+            </button>
+            <!-- The Modal -->
+            <div class="modal" id="staffUpdateModal">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+
+                        <!-- Modal Header -->
+                        <div class="modal-header">
+                            <h4 class="modal-title">Update Staff</h4>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+
+                        <!-- Modal body -->
+                        <div class="modal-body">
+                            @if (Model.SelectedStaff != null)
+                            {
+                                using (Html.BeginForm("EditStaff", "Maintain", FormMethod.Post))
+                                {
+                                    @Html.Hidden("staff_id", (int)Model.SelectedStaff.staff_id)
+                                    <div class="mb-2">
+                                        <label>First Name:</label>
+                                        <input name="first_name" value="@Model.SelectedStaff.first_name" class="form-control" />
+                                    </div>
+                                    <div class="mb-2">
+                                        <label>Last Name:</label>
+                                        <input name="last_name" value="@Model.SelectedStaff.last_name" class="form-control" />
+                                    </div>
+                                    <div class="mb-2">
+                                        <label>Email:</label>
+                                        <input name="email" value="@Model.SelectedStaff.email" class="form-control" />
+                                    </div>
+                                    <div class="mb-2">
+                                        <label>Phone:</label>
+                                        <input name="phone" value="@Model.SelectedStaff.phone" class="form-control" />
+                                    </div>
+                                    <div class="mb-2">
+                                        <label>Active:</label>
+                                        <input name="active" value="@Model.SelectedStaff.active" class="form-control" />
+                                    </div>
+                                    <div class="mb-2">
+                                        <label>Store:</label>
+                                        <select name="store_id" class="form-control">
+                                            @foreach (var store in ViewBag.StoreList as List<Assignment_3.Models.stores>)
+                                            {
+                                                <option value="@store.store_id" @(store.store_id == Model.SelectedStaff.store_id ? "selected" : "")>
+                                                    @store.store_name
+                                                </option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <div class="mb-2">
+                                        <label>Manager ID:</label>
+                                        <input name="manager_id" value="@Model.SelectedStaff.manager_id" class="form-control" />
+                                    </div>
+                                    <button type="submit" class="btn btn-success">Save</button>
+                                    <button type="button" class="btn btn-danger" data-bs-dismiss="modal">Cancel</button>
+                                }
+                            }
+                            else
+                            {
+                                <span>No staff selected.</span>
+                            }
+
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+            <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#staffDeleteModal">
+                Delete
+            </button>
+            <!-- The Modal -->
+            <div class="modal" id="staffDeleteModal">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+
+                        <!-- Modal Header -->
+                        <div class="modal-header">
+                            <h4 class="modal-title">Delete Staff</h4>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+
+                        <!-- Modal body -->
+                        <div class="modal-body">
+                            @if (Model.SelectedStaff != null)
+                            {
+                                <p>Are you sure you want to delete <strong>@Model.SelectedStaff.first_name @Model.SelectedStaff.last_name</strong>?</p>
+                                using (Html.BeginForm("DeleteStaff", "Maintain", FormMethod.Post))
+                                {
+                                    @Html.Hidden("staff_id", (int)Model.SelectedStaff.staff_id)
+                                    <button type="submit" class="btn btn-danger">Delete</button>
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                }
+                            }
+                            else
+                            {
+                                <span>No staff selected.</span>
+                            }
+
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="col">
+        <form method="get" action="@Url.Action("Maintain", "Maintain")">
+            <select name="customerId" onchange="this.form.submit()">
+                <option value="">Select Customer</option>
+                @foreach (var customer in ViewBag.AllCustomers as List<Assignment_3.Models.customers>)
+                {
+                    <option value="@customer.customer_id" @(Request.QueryString["customerId"] == customer.customer_id.ToString() ? "selected" : "")>
+                        @customer.first_name @customer.last_name
+                    </option>
+                }
+            </select>
+        </form>
+        <br />
+        <div class="card">
+            <div class="card-body">
+                <table style="border-spacing:30px">
+                    @if (Model.SelectedCustomer != null)
+                    {
+                        <tr>
+                            <td>First Name</td>
+                            <td style="padding: 10px;"> <input value="@Model.SelectedCustomer.first_name" readonly size="10" /></td>
+                        </tr>
+                        <tr>
+                            <td>Last Name</td>
+                            <td style="padding: 10px;"> <input value="@Model.SelectedCustomer.last_name" readonly size="10" /></td>
+                        </tr>
+                        <tr>
+                            <td>Customer Id</td>
+                            <td style="padding: 10px;"> <input value="@Model.SelectedCustomer.customer_id" readonly size="5" /></td>
+                        </tr>
+                        <tr>
+                            <td>Phone</td>
+                            <td style="padding: 10px;"> <input value="@Model.SelectedCustomer.phone" readonly size="10" /></td>
+                        </tr>
+                        <tr>
+                            <td>Email</td>
+                            <td style="padding: 10px;"> <input value="@Model.SelectedCustomer.email" readonly size="30" /></td>
+                        </tr>
+                        <tr>
+                            <td>Street</td>
+                            <td style="padding: 10px;"> <input value="@Model.SelectedCustomer.street" readonly size="20" /></td>
+                        </tr>
+                        <tr>
+                            <td>City</td>
+                            <td style="padding: 10px;"> <input value="@Model.SelectedCustomer.city" readonly size="15" /></td>
+                        </tr>
+                        <tr>
+                            <td>State</td>
+                            <td style="padding: 10px;"> <input value="@Model.SelectedCustomer.state" readonly size="5" /></td>
+                        </tr>
+                        <tr>
+                            <td>Zip-Code</td>
+                            <td style="padding: 10px;"> <input value="@Model.SelectedCustomer.zip_code" readonly size="5" /></td>
+                        </tr>
+                        <tr>
+                            <td>Purchases:</td>
+                            <td style="padding: 10px;">
+                                <div style="width:250px; height:150px; overflow:auto; border:1px solid #ccc; padding:5px;">
+                                    @if (Model.CustomerPurchases != null && Model.CustomerPurchases.ContainsKey(Model.SelectedCustomer.customer_id))
+                                    {
+                                        <ul>
+                                            @foreach (var item in Model.CustomerPurchases[Model.SelectedCustomer.customer_id])
+                                            {
+                                                <li>@item</li>
+                                            }
+                                        </ul>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </table>
+            </div>
+        </div>
+        <br />
+        <div>
+            <button type="button" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#customerEditModal">
+                Edit
+            </button>
+            <!-- The Modal -->
+            <div class="modal" id="customerEditModal">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+
+                        <!-- Modal Header -->
+                        <div class="modal-header">
+                            <h4 class="modal-title">Edit Customer</h4>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+
+                        <!-- Modal body -->
+                        <div class="modal-body">
+                            @if (Model.SelectedCustomer != null)
+                            {
+                                using (Html.BeginForm("EditCustomer", "Maintain", FormMethod.Post))
+                                {
+                                    @Html.Hidden("customer_id", (int)Model.SelectedCustomer.customer_id)
+                                    <div class="mb-2">
+                                        <label>First Name:</label>
+                                        <input name="first_name" value="@Model.SelectedCustomer.first_name" class="form-control" />
+                                    </div>
+                                    <div class="mb-2">
+                                        <label>Last Name:</label>
+                                        <input name="last_name" value="@Model.SelectedCustomer.last_name" class="form-control" />
+                                    </div>
+                                    <div class="mb-2">
+                                        <label>Email:</label>
+                                        <input name="email" value="@Model.SelectedCustomer.email" class="form-control" />
+                                    </div>
+                                    <div class="mb-2">
+                                        <label>Phone:</label>
+                                        <input name="phone" value="@Model.SelectedCustomer.phone" class="form-control" />
+                                    </div>
+                                    <div class="mb-2">
+                                        <label>Street:</label>
+                                        <select name="street" class="form-control">
+                                            @foreach (var street in ViewBag.StreetList as List<string>)
+                                            {
+                                                <option value="@street" @(street == Model.SelectedCustomer.street ? "selected" : "")>@street</option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <div class="mb-2">
+                                        <label>City:</label>
+                                        <select name="city" class="form-control">
+                                            @foreach (var city in ViewBag.CityList as List<string>)
+                                            {
+                                                <option value="@city" @(city == Model.SelectedCustomer.city ? "selected" : "")>@city</option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <div class="mb-2">
+                                        <label>State:</label>
+                                        <select name="state" class="form-control">
+                                            @foreach (var state in ViewBag.StateList as List<string>)
+                                            {
+                                                <option value="@state" @(state == Model.SelectedCustomer.state ? "selected" : "")>@state</option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <div class="mb-2">
+                                        <label>Zip Code:</label>
+                                        <input name="zip_code" value="@Model.SelectedCustomer.zip_code" class="form-control" />
+                                    </div>
+                                    <button type="submit" class="btn btn-success">Save</button>
+                                    <button type="button" class="btn btn-danger" data-bs-dismiss="modal">Cancel</button>
+                                }
+                            }
+                            else
+                            {
+                                <span>No customer selected.</span>
+                            }
+
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+            <button type="button" class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#customerUpdateModal">
+                Update
+            </button>
+            <!-- The Modal -->
+            <div class="modal" id="customerUpdateModal">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+
+                        <!-- Modal Header -->
+                        <div class="modal-header">
+                            <h4 class="modal-title">Update Customer</h4>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+
+                        <!-- Modal body -->
+                        <div class="modal-body">
+                            @if (Model.SelectedCustomer != null)
+                            {
+                                using (Html.BeginForm("EditCustomer", "Maintain", FormMethod.Post))
+                                {
+                                    @Html.Hidden("customer_id", (int)Model.SelectedCustomer.customer_id)
+                                    <div class="mb-2">
+                                        <label>First Name:</label>
+                                        <input name="first_name" value="@Model.SelectedCustomer.first_name" class="form-control" />
+                                    </div>
+                                    <div class="mb-2">
+                                        <label>Last Name:</label>
+                                        <input name="last_name" value="@Model.SelectedCustomer.last_name" class="form-control" />
+                                    </div>
+                                    <div class="mb-2">
+                                        <label>Email:</label>
+                                        <input name="email" value="@Model.SelectedCustomer.email" class="form-control" />
+                                    </div>
+                                    <div class="mb-2">
+                                        <label>Phone:</label>
+                                        <input name="phone" value="@Model.SelectedCustomer.phone" class="form-control" />
+                                    </div>
+                                    <div class="mb-2">
+                                        <label>Street:</label>
+                                        <select name="street" class="form-control">
+                                            @foreach (var street in ViewBag.StreetList as List<string>)
+                                            {
+                                                <option value="@street" @(street == Model.SelectedCustomer.street ? "selected" : "")>@street</option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <div class="mb-2">
+                                        <label>City:</label>
+                                        <select name="city" class="form-control">
+                                            @foreach (var city in ViewBag.CityList as List<string>)
+                                            {
+                                                <option value="@city" @(city == Model.SelectedCustomer.city ? "selected" : "")>@city</option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <div class="mb-2">
+                                        <label>State:</label>
+                                        <select name="state" class="form-control">
+                                            @foreach (var state in ViewBag.StateList as List<string>)
+                                            {
+                                                <option value="@state" @(state == Model.SelectedCustomer.state ? "selected" : "")>@state</option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <div class="mb-2">
+                                        <label>Zip Code:</label>
+                                        <input name="zip_code" value="@Model.SelectedCustomer.zip_code" class="form-control" />
+                                    </div>
+                                    <button type="submit" class="btn btn-success">Save</button>
+                                    <button type="button" class="btn btn-danger" data-bs-dismiss="modal">Cancel</button>
+                                }
+                            }
+                            else
+                            {
+                                <span>No customer selected.</span>
+                            }
+
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+            <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#customerDeleteModal">
+                Delete
+            </button>
+            <!-- Delete Customer Modal -->
+            <div class="modal" id="customerDeleteModal">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+
+                        <!-- Modal Header -->
+                        <div class="modal-header">
+                            <h4 class="modal-title">Delete Customer</h4>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+
+                        <!-- Modal body -->
+                        <div class="modal-body">
+                            @if (Model.SelectedCustomer != null)
+                            {
+                                <p>Are you sure you want to delete <strong>@Model.SelectedCustomer.first_name @Model.SelectedCustomer.last_name</strong>?</p>
+                                using (Html.BeginForm("DeleteCustomer", "Maintain", FormMethod.Post))
+                                {
+                                    @Html.Hidden("customer_id", (int)Model.SelectedCustomer.customer_id)
+                                    <button type="submit" class="btn btn-danger">Delete</button>
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                }
+                            }
+                            else
+                            {
+                                <span>No customer selected.</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <br />
+    <div class="col">
+        <div>
+
+            @{
+                var brandList = ViewBag.BrandList as IEnumerable<Assignment_3.Models.brands>;
+                var categoryList = ViewBag.CategoryList as IEnumerable<Assignment_3.Models.categories>;
+                var selectedBrandId = Request.QueryString["brandId"];
+                var selectedCategoryId = Request.QueryString["categoryId"];
+                int selectedBrand = 0, selectedCategory = 0;
+                int.TryParse(selectedBrandId, out selectedBrand);
+                int.TryParse(selectedCategoryId, out selectedCategory);
+            }
+            <form method="get" action="@Url.Action("Maintain", "Maintain")">
+                <select name="productId" onchange="this.form.submit()">
+                    <option value="0">All Products</option>
+                    @foreach (var product in ViewBag.ProductList as List<Assignment_3.Models.products>)
+                    {
+                        <option value="@product.product_id" @(Request.QueryString["productId"] == product.product_id.ToString() ? "selected" : "")>
+                            @product.product_name
+                        </option>
+                    }
+                </select>
+                
+
+            </form>
+
+
+        </div>
+        <br />
+        <div class="card">
+            <dv class="card-body">
+                <div>
+                    <span>Product Details</span>
+
+                </div>
+                <table>
+                    @if (Model.SelectedProduct != null)
+                    {
+                        var brandName = brandList?.FirstOrDefault(b => b.brand_id == Model.SelectedProduct.brand_id)?.brand_name;
+                        var categoryName = categoryList?.FirstOrDefault(c => c.category_id == Model.SelectedProduct.category_id)?.category_name;
+                        var rand = new Random(Guid.NewGuid().GetHashCode());
+                        var imageIndex = rand.Next(1, 3); // 1 or 2
+                        var imageFileName = brandName + imageIndex + ".jpeg";
+                        var imagePath = Url.Content("~/Content/Images/" + imageFileName);
+
+
+
+                        <tr>
+                            <td>Name:</td>
+                            <td style="padding: 10px;">
+                                <div style="width:250px; overflow:auto; border:1px solid #ccc; padding:5px;">
+
+                                    @Model.SelectedProduct.product_name"
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Brand:</td>
+                            <td style="padding: 10px;">
+                                <input value="@brandName" readonly size="10" />
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Category:</td>
+                            <td style="padding: 10px;">
+                                <input value="@categoryName" readonly size="20" />
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Model Year:</td>
+                            <td style="padding: 10px;">
+                                <input value="@Model.SelectedProduct.model_year" readonly size="5" />
+                            </td>
+                            <td rowspan="3">
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>List Price:</td>
+                            <td style="padding: 10px;">
+                                <input value="@Model.SelectedProduct.list_price" readonly size="5" />
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 10px;">
+                                <img src="@imagePath" alt="@brandName" style="max-width:100px;max-height:100px;" />
+                            </td>
+
+                        </tr>
+                        <tr><td colspan="2"><hr /></td></tr>
+
+                    }
+
+                </table>
+
+        </div>
+        <br />
+        <div>
+            <button type="button" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#productEditModal">
+                Edit
+            </button>
+            <!-- The Modal -->
+            <div class="modal" id="productEditModal">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+
+                        <!-- Modal Header -->
+                        <div class="modal-header">
+                            <h4 class="modal-title">Edit Product</h4>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+
+                        <!-- Modal body -->
+                        <div class="modal-body">
+                            @if (Model.SelectedProduct != null)
+                            {
+                                using (Html.BeginForm("EditProduct", "Maintain", FormMethod.Post))
+                                {
+                                    @Html.Hidden("product_id", (int)Model.SelectedProduct.product_id)
+                                    <div class="mb-2">
+                                        <label>Name:</label>
+                                        <textarea name="product_name"
+                                                  class="form-control"
+                                                  style="width: 250px; height: 66px; overflow: auto; resize: none;">@Model.SelectedProduct.product_name</textarea>
+                                    </div>
+                                    <div class="mb-2">
+                                        <label>Brand:</label>
+                                        <select name="brand_id" class="form-control">
+                                            @foreach (var brand in ViewBag.BrandList as List<Assignment_3.Models.brands>)
+                                            {
+                                                <option value="@brand.brand_id" @(brand.brand_id == Model.SelectedProduct.brand_id ? "selected" : "")>
+                                                    @brand.brand_name
+                                                </option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <div class="mb-2">
+                                        <label>Category:</label>
+                                        <select name="category_id" class="form-control">
+                                            @foreach (var category in ViewBag.CategoryList as List<Assignment_3.Models.categories>)
+                                            {
+                                                <option value="@category.category_id" @(category.category_id == Model.SelectedProduct.category_id ? "selected" : "")>
+                                                    @category.category_name
+                                                </option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <div class="mb-2">
+                                        <label>Model Year:</label>
+                                        <input name="model_year" value="@Model.SelectedProduct.model_year" class="form-control" />
+                                    </div>
+                                    <div class="mb-2">
+                                        <label>List Price:</label>
+                                        <input name="list_price" value="@Model.SelectedProduct.list_price" class="form-control" />
+                                    </div>
+                                    <button type="submit" class="btn btn-success">Save</button>
+                                    <button type="button" class="btn btn-danger" data-bs-dismiss="modal">Cancel</button>
+                                }
+                            }
+                            else
+                            {
+                                <span>No product selected.</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <button type="button" class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#productUpdateModal">
+                Update
+            </button>
+            <!-- The Modal -->
+            <div class="modal" id="productUpdateModal">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+
+                        <!-- Modal Header -->
+                        <div class="modal-header">
+                            <h4 class="modal-title">Update Product</h4>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+
+                        <!-- Modal body -->
+                        <div class="modal-body">
+                            @if (Model.SelectedProduct != null)
+                            {
+                                using (Html.BeginForm("EditProduct", "Maintain", FormMethod.Post))
+                                {
+                                    @Html.Hidden("product_id", (int)Model.SelectedProduct.product_id)
+                                    <div class="mb-2">
+                                        <label>Name:</label>
+                                        <textarea name="product_name"
+                                                  class="form-control"
+                                                  style="width: 250px; height: 66px; overflow: auto; resize: none;">@Model.SelectedProduct.product_name</textarea>
+                                    </div>
+                                    <div class="mb-2">
+                                        <label>Brand:</label>
+                                        <select name="brand_id" class="form-control">
+                                            @foreach (var brand in ViewBag.BrandList as List<Assignment_3.Models.brands>)
+                                            {
+                                                <option value="@brand.brand_id" @(brand.brand_id == Model.SelectedProduct.brand_id ? "selected" : "")>
+                                                    @brand.brand_name
+                                                </option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <div class="mb-2">
+                                        <label>Category:</label>
+                                        <select name="category_id" class="form-control">
+                                            @foreach (var category in ViewBag.CategoryList as List<Assignment_3.Models.categories>)
+                                            {
+                                                <option value="@category.category_id" @(category.category_id == Model.SelectedProduct.category_id ? "selected" : "")>
+                                                    @category.category_name
+                                                </option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <div class="mb-2">
+                                        <label>Model Year:</label>
+                                        <input name="model_year" value="@Model.SelectedProduct.model_year" class="form-control" />
+                                    </div>
+                                    <div class="mb-2">
+                                        <label>List Price:</label>
+                                        <input name="list_price" value="@Model.SelectedProduct.list_price" class="form-control" />
+                                    </div>
+                                    <button type="submit" class="btn btn-success">Save</button>
+                                    <button type="button" class="btn btn-danger" data-bs-dismiss="modal">Cancel</button>
+                                }
+                            }
+                            else
+                            {
+                                <span>No product selected.</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>     
+            <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#productDeleteModal">
+                Delete
+            </button>
+            <div class="modal" id="productDeleteModal">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+
+                        <!-- Modal Header -->
+                        <div class="modal-header">
+                            <h4 class="modal-title">Delete Product</h4>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+
+                        <!-- Modal body -->
+                        <div class="modal-body">
+                            @if (Model.SelectedProduct != null)
+                            {
+                                <p>Are you sure you want to delete <strong>@Model.SelectedProduct.product_name</strong>?</p>
+                                using (Html.BeginForm("DeleteProduct", "Maintain", FormMethod.Post))
+                                {
+                                    @Html.Hidden("product_id", (int)Model.SelectedProduct.product_id)
+                                    <button type="submit" class="btn btn-danger">Delete</button>
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                }
+                            }
+                            else
+                            {
+                                <span>No product selected.</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

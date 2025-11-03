@@ -1,0 +1,302 @@
+﻿
+@{
+    ViewBag.Title = "Report";
+}
+
+<style>
+    .card-body {
+        max-height: 450px;
+        overflow-y: auto;
+    }
+
+    .table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 15px;
+        border: 1px solid #dee2e6; /* Border around the table */
+    }
+
+        .table thead th {
+            position: sticky;
+            top: 0;
+            background: #f8f9fa;
+            color: #000;
+            z-index: 2;
+            border: 2px solid #dee2e6;
+            padding: 10px;
+            text-align: left;
+        }
+
+        .table tbody tr {
+            border-bottom: 1px solid #dee2e6;
+            transition: background 0.2s;
+        }
+
+            .table tbody tr:hover {
+                background: #f1f3f5;
+            }
+
+        .table td {
+            padding: 8px 10px;
+            vertical-align: middle;
+            border: 1px solid #dee2e6; /* Border around each cell */
+        }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<h2>Yearly Sales Report</h2>
+<br />
+<form method="get" action="@Url.Action("Report", "Report")" id="yearForm">
+    <select name="year" onchange="document.getElementById('yearForm').submit();">
+        <option value="">Year</option>
+        @foreach (var y in ViewBag.Years as List<int>)
+        {
+            <option value="@y" @(Request.QueryString["year"] == y.ToString() ? "selected" : "")>@y</option>
+        }
+    </select>
+</form>
+@{
+    var selectedYear = Request.QueryString["year"];
+}
+<h4>Yearly Product Sales</h4>
+<div class="card">
+    <div class="card-body " style="padding: 0px">
+
+        @if (!string.IsNullOrEmpty(selectedYear) && ViewBag.Sales != null)
+        {
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Customer</th>
+                        <th>Product</th>
+                        <th>Brand</th>
+                        <th>Category</th>
+                        <th>Model Year</th>
+                        <th>Quantity</th>
+                        <th>Price</th>
+                        <th>Discount</th>
+                        <th>Staff</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var sale in ViewBag.Sales)
+                    {
+                        <tr>
+                            <td>@sale.CustomerName</td>
+                            <td>@sale.ProductName</td>
+                            <td>@sale.Brand</td>
+                            <td>@sale.Category</td>
+                            <td>@sale.ModelYear</td>
+                            <td>@sale.Quantity</td>
+                            <td>@sale.ListPrice</td>
+                            <td>@sale.Discount</td>
+                            <td>@sale.StaffName</td>
+                            <td>@sale.OrderDate.ToShortDateString()</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <p>Please select a year to view sales.</p>
+        }
+    </div>
+</div>
+<br />
+<h4>Brand Sales per Quarter</h4>
+
+<div class="card">
+    <div class="card-body " style="padding: 0px">
+        @{
+            // Prepare a lookup: Brand -> { Quarter -> TotalSales }
+            var brandQuarterLookup = new Dictionary<string, Dictionary<int, decimal>>();
+            foreach (var item in ViewBag.BrandQuarterSales)
+            {
+                string brand = item.Brand;
+                int quarter = item.Quarter;
+                decimal totalSales = item.TotalSales;
+
+                if (!brandQuarterLookup.ContainsKey(brand))
+                {
+                    brandQuarterLookup[brand] = new Dictionary<int, decimal>();
+                }
+                brandQuarterLookup[brand][quarter] = totalSales;
+            }
+
+            // Calculate grand totals for each quarter and overall
+            decimal[] grandQuarterTotals = new decimal[4];
+            decimal grandTotalSales = 0;
+            foreach (var quarters in brandQuarterLookup.Values)
+            {
+                for (int q = 1; q <= 4; q++)
+                {
+                    decimal sales = quarters.ContainsKey(q) ? quarters[q] : 0;
+                    grandQuarterTotals[q - 1] += sales;
+                    grandTotalSales += sales;
+                }
+            }
+        }
+
+        @if (ViewBag.BrandQuarterSales != null)
+        {
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Brand</th>
+                        <th>Quarter1</th>
+                        <th>Quarter2</th>
+                        <th>Quarter3</th>
+                        <th>Quarter4</th>
+                        <th>Total Sales</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var brand in brandQuarterLookup.Keys)
+                    {
+                        var quarters = brandQuarterLookup[brand];
+                        decimal totalSales = 0;
+                        <tr>
+                            <td>@brand</td>
+                            @for (int q = 1; q <= 4; q++)
+                            {
+                                decimal sales = quarters.ContainsKey(q) ? quarters[q] : 0;
+                                totalSales += sales;
+                                <td>@("R" + sales.ToString("N2"))</td>
+                            }
+                            <td>@("R" + totalSales.ToString("N2"))</td>
+                        </tr>
+                    }
+                    <!-- Grand Total Row -->
+                    <tr style="font-weight:bold; background-color:#f8f9fa;">
+                        <td>Grand Total</td>
+                        @for (int q = 0; q < 4; q++)
+                        {
+                            <td>@("R" + grandQuarterTotals[q].ToString("N2"))</td>
+                        }
+                        <td>@("R" + grandTotalSales.ToString("N2"))</td>
+                    </tr>
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <p>Please select a year to view brand sales by quarter.</p>
+        }
+    </div>
+</div>
+<br />
+<h4>Quarterly Sales</h4>
+<canvas id="quarterSalesBarChart" width="600" height="300"></canvas>
+<script>
+    // Prepare data for horizontal bar chart from Razor
+    var quarterLabels = ["Quarter 1", "Quarter 2", "Quarter 3", "Quarter 4"];
+    var quarterSales = [
+        @grandQuarterTotals[0],
+        @grandQuarterTotals[1],
+        @grandQuarterTotals[2],
+        @grandQuarterTotals[3]
+    ];
+
+    var barChartData = {
+        labels: quarterLabels,
+        datasets: [{
+            label: 'Sales (Rands)',
+            data: quarterSales,
+            backgroundColor: [
+                '#007bff', '#28a745', '#ffc107', '#dc3545'
+            ]
+        }]
+    };
+
+    var barCtx = document.getElementById('quarterSalesBarChart').getContext('2d');
+    var quarterSalesBarChart = new Chart(barCtx, {
+        type: 'bar',
+        data: barChartData,
+        options: {
+            indexAxis: 'y', // This makes the bar chart horizontal
+            scales: {
+                x: {
+                    beginAtZero: true,
+                    title: { display: true, text: 'Sales (Rands)' }
+                }
+            },
+            plugins: {
+                legend: { display: false },
+                title: { display: true, text: 'Total Sales per Quarter' }
+            }
+        }
+    });
+</script>
+
+<br />
+<div>
+    <form method="post" action="@Url.Action("DownloadReport", "Report")" id="downloadForm" onsubmit="setChartImage()">
+        <span>
+            <input name="filename" placeholder="Filename" required />
+        </span>
+        <span>
+            <select name="filetype" required>
+                <option value="pdf">PDF</option>
+                <option value="excel">Excel</option>
+            </select>
+        </span>
+        <input type="hidden" name="chartImage" id="chartImage" />
+        <span>
+            <button type="submit">Save</button>
+        </span>
+    </form>
+    <script>
+        function setChartImage() {
+            var chartImage = document.getElementById('quarterSalesBarChart').toDataURL();
+            document.getElementById('chartImage').value = chartImage;
+        }
+    </script>
+</div>
+<script>
+    document.getElementById('downloadForm').addEventListener('submit', function () {
+        setTimeout(function () {
+            location.reload();
+        }, 3000); // Wait for download to start
+    });
+</script>
+<br />
+<h2>Archive</h2>
+<br />
+<div class="card">
+    <div class="card-body">
+        @if (ViewBag.ArchiveFiles != null && ((List<string>)ViewBag.ArchiveFiles).Count > 0)
+        {
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Filename</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var file in ViewBag.ArchiveFiles as List<string>)
+                    {
+                        <tr>
+                            <td>@file</td>
+                            <td>
+                                <a href="@Url.Action("DownloadArchivedFile", "Report", new { filename = file })" class="btn btn-sm btn-primary">Download</a>
+                                <form action="@Url.Action("DeleteArchivedFile", "Report")" method="post" style="display:inline;">
+                                    <input type="hidden" name="filename" value="@file" />
+                                    <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Delete this file?');">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <p>No archived files.</p>
+        }
+    </div>
+</div>
+<br />
+

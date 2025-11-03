@@ -1,0 +1,51 @@
+﻿@model IEnumerable<Assignment_3.Models.products>
+
+@{
+    ViewBag.Title = "Index";
+}
+
+<h2>Products</h2>
+
+
+<table class="table">
+    <tr>
+        <th>
+            @Html.DisplayNameFor(model => model.product_name)
+        </th>
+        <th>
+            @Html.DisplayNameFor(model => model.model_year)
+        </th>
+        <th>
+            @Html.DisplayNameFor(model => model.list_price)
+        </th>
+        <th>
+            @Html.DisplayNameFor(model => model.brands.brand_name)
+        </th>
+        <th>
+            @Html.DisplayNameFor(model => model.categories.category_name)
+        </th>
+        <th></th>
+    </tr>
+
+@foreach (var item in Model) {
+    <tr>
+        <td>
+            @Html.DisplayFor(modelItem => item.product_name)
+        </td>
+        <td>
+            @Html.DisplayFor(modelItem => item.model_year)
+        </td>
+        <td>
+            @Html.DisplayFor(modelItem => item.list_price)
+        </td>
+        <td>
+            @Html.DisplayFor(modelItem => item.brands.brand_name)
+        </td>
+        <td>
+            @Html.DisplayFor(modelItem => item.categories.category_name)
+        </td>
+
+    </tr>
+}
+
+</table>

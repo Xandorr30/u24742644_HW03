@@ -1,0 +1,509 @@
+﻿@model Assignment_3.Models.StaffCustomerProductViewModel
+
+
+@{
+    ViewBag.Title = "Home Page";
+}
+
+
+<div class="row">
+    <div class="col">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <span>Staff</span>
+            <!-- Button to Open the Modal -->
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#myModal">
+                Create
+            </button>
+
+            <!-- The Modal -->
+            <div class="modal" id="myModal">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+
+                        <!-- Modal Header -->
+                        <div class="modal-header">
+                            <h4 class="modal-title">Create New Staff</h4>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+
+                        <!-- Modal body -->
+                        <div class="modal-body">
+                            @using (Html.BeginForm("Create", "Staffs1", FormMethod.Post))
+                            {
+                                @Html.AntiForgeryToken()
+                                <div class="mb-3">
+                                    @Html.Label("First Name")
+                                    @Html.TextBox("first_name", null, new { @class = "form-control", required = "required" })
+                                </div>
+                                <div class="mb-3">
+                                    @Html.Label("Last Name")
+                                    @Html.TextBox("last_name", null, new { @class = "form-control", required = "required" })
+                                </div>
+                                <div class="mb-3">
+                                    @Html.Label("Email")
+                                    @Html.TextBox("email", null, new { @class = "form-control", required = "required", type = "email" })
+                                </div>
+                                <div class="mb-3">
+                                    @Html.Label("Phone")
+                                    @Html.TextBox("phone", null, new { @class = "form-control", required = "required", pattern = @"\d{10}", maxlength = "10", })
+                                </div>
+                                @Html.Hidden("active", 1)
+                                <div class="mb-3">
+                                    @Html.Label("Store")
+                                    <select name="store_id" class="form-control" required>
+                                        <option value="">Select Store</option>
+                                        @foreach (var store in ViewBag.StoreList as IEnumerable<Assignment_3.Models.stores>)
+                                        {
+                                            <option value="@store.store_id">@store.store_name</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    @Html.Label("ManagerID")
+                                    @Html.TextBox("manager_id", null, new { @class = "form-control", required = "required" })
+                                </div>
+                                <button type="submit" class="btn btn-success">Create</button>
+                            }
+                        </div>
+
+                        <!-- Modal footer -->
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-danger" data-bs-dismiss="modal">Cancel</button>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+        <br />
+        <div class="card">
+            <div class="card-body">
+                <table style="border-spacing:30px">
+                    @foreach (var staff in Model.Staffs)
+                    {
+                        <tr>
+                            <td>First Name:</td>
+                            <td style="padding: 10px;"> <input value="@staff.first_name" readonly size="10" /></td>
+                        </tr>
+                        <tr>
+                            <td>Last Name:</td>
+                            <td style="padding: 10px;"> <input value="@staff.last_name" readonly size="10" /></td>
+                        </tr>
+                        <tr>
+                            <td>Staff Id:</td>
+                            <td style="padding: 10px;"> <input value="@staff.staff_id" readonly size="5" /></td>
+                        </tr>
+                        <tr>
+                            <td>Email:</td>
+                            <td style="padding: 10px;"> <input value="@staff.email" readonly size="30" /></td>
+                        </tr>
+                        <tr>
+                            <td>Phone:</td>
+                            <td style="padding: 10px;"> <input value="@staff.phone" readonly size="10" /></td>
+                        </tr>
+                        <tr>
+                            <td>Active:</td>
+                            <td style="padding: 10px;"> <input value="@staff.active" readonly size="5" /></td>
+                        </tr>
+                        <tr>
+                            <td>Store:</td>
+                            <td style="padding: 10px;">
+                                @{
+                                    var storeList = ViewBag.StoreList as IEnumerable<Assignment_3.Models.stores>;
+                                    var storeName = storeList?.FirstOrDefault(s => s.store_id == staff.store_id)?.store_name;
+                                }
+                                <input value="@storeName" readonly size="15" />
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Maneger ID:</td>
+                            <td style="padding: 10px;"> <input value="@staff.manager_id" readonly size="5" /></td>
+                        </tr>
+                        <tr>
+                            <td>Sales</td>
+                            <td style="padding: 10px;">
+                                <div style="width:250px; height:150px; overflow:auto; border:1px solid #ccc; padding:5px;">
+                                    @if (Model.StaffSales.ContainsKey(staff.staff_id))
+                                    {
+                                        foreach (var item in Model.StaffSales[staff.staff_id])
+                                        {
+                                            <ul>
+                                                <li>@item</li>
+
+                                            </ul>
+
+                                        }
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </table>
+            </div>
+
+        </div>
+        <br />
+        <div>
+            @{
+                int staffwindowSize = 4;
+                int staffstartPage = Math.Max(1, Model.StaffPageNumber - staffwindowSize / 2);
+                int staffendPage = Math.Min(Model.StaffTotalPages, staffstartPage + staffwindowSize - 1);
+
+                // Adjust startPage if we're near the end
+                if (staffendPage - staffstartPage + 1 < staffwindowSize)
+                {
+                    staffstartPage = Math.Max(1, staffendPage - staffwindowSize + 1);
+                }
+            }
+            <ul class="pagination">
+                <li class="page-item @(Model.StaffPageNumber == 1 ? "disabled" : "")">
+                    <a class="page-link" href="@Url.Action("Index", new { staffPage = 1 })"><<<</a>
+                </li>
+                <li class="page-item @(Model.StaffPageNumber == 1 ? "disabled" : "")">
+                    <a class="page-link" href="@Url.Action("Index", new { staffPage = Model.StaffPageNumber - 1 })"><</a>
+                </li>
+                @for (int i = staffstartPage; i <= staffendPage; i++)
+                {
+                    <li class="page-item @(i == Model.StaffPageNumber ? "active" : "")">
+                        <a class="page-link" href="@Url.Action("Index", new { staffPage = i })">@i</a>
+                    </li>
+                }
+                <li class="page-item @(Model.StaffPageNumber == Model.StaffTotalPages ? "disabled" : "")">
+                    <a class="page-link" href="@Url.Action("Index", new { staffPage = Model.StaffPageNumber + 1 })">></a>
+                </li>
+                <li class="page-item @(Model.StaffPageNumber == Model.StaffTotalPages ? "disabled" : "")">
+                    <a class="page-link" href="@Url.Action("Index", new { staffPage = Model.StaffTotalPages })">>>></a>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="col">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+
+            <span>Customer</span>
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#myModalCustomer">
+                Create
+            </button>
+
+            <!-- The Modal -->
+            <div class="modal" id="myModalCustomer">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+
+                        <!-- Modal Header -->
+                        <div class="modal-header">
+                            <h4 class="modal-title">Create New Customer</h4>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+
+                        <div class="modal-body">
+
+                            @using (Html.BeginForm("Create", "Customers1", FormMethod.Post))
+                            {
+                                @Html.AntiForgeryToken()
+                                <div class="mb-3">
+                                    @Html.Label("First Name")
+                                    @Html.TextBox("first_name", null, new { @class = "form-control", required = "required" })
+                                </div>
+                                <div class="mb-3">
+                                    @Html.Label("Last Name")
+                                    @Html.TextBox("last_name", null, new { @class = "form-control", required = "required" })
+                                </div>
+                                <div class="mb-3">
+                                    @Html.Label("Phone")
+                                    @Html.TextBox("phone", null, new { @class = "form-control", required = "required", pattern = @"\d{10}", maxlength = "10", })
+                                </div>
+                                <div class="mb-3">
+                                    @Html.Label("Email")
+                                    @Html.TextBox("email", null, new { @class = "form-control", required = "required", type = "email"})
+                                </div>
+                                <div class="mb-3">
+                                    @Html.Label("Street")
+                                    <select name="street" class="form-control" required>
+                                        <option value="">Select Street</option>
+                                        @foreach (var street in ViewBag.StreetList as List<string>)
+                                        {
+                                            <option value="@street">@street</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    @Html.Label("City")
+                                    <select name="city" class="form-control" required>
+                                        <option value="">Select City</option>
+                                        @foreach (var city in ViewBag.CityList as List<string>)
+                                        {
+                                            <option value="@city">@city</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    @Html.Label("State")
+                                    <select name="state" class="form-control" required>
+                                        <option value="">Select State</option>
+                                        @foreach (var state in ViewBag.StateList as List<string>)
+                                        {
+                                            <option value="@state">@state</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    @Html.Label("ZipCode")
+                                    @Html.TextBox("zip_code", null, new { @class = "form-control", required = "required", pattern = @"\d{5}", maxlength = "5", })
+                                </div>
+                                <span>
+                                    <button type="submit" class="btn btn-success">Create</button>
+                                </span>
+                                <span>
+                                    <button type="button" class="btn btn-danger" data-bs-dismiss="modal">Cancel</button>
+                                </span>
+
+                            }
+                        </div>
+
+                        
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+
+
+        <br />
+        <div class="card">
+            <div class="card-body">
+                <table style="border-spacing:30px">
+                    @foreach (var customer in Model.Customers)
+                    {
+                        <tr>
+                            <td>First Name</td>
+                            <td style="padding: 10px;"> <input value="@customer.first_name" readonly size="10" /></td>
+                        </tr>
+                        <tr>
+                            <td>Last Name</td>
+                            <td style="padding: 10px;"> <input value="@customer.last_name" readonly size="10" /></td>
+                        </tr>
+                        <tr>
+                            <td>Customer Id</td>
+                            <td style="padding: 10px;"> <input value="@customer.customer_id" readonly size="5" /></td>
+                        </tr>
+                        <tr>
+                            <td>Phone</td>
+                            <td style="padding: 10px;"> <input value="@customer.phone" readonly size="10" /></td>
+                        </tr>
+                        <tr>
+                            <td>Email</td>
+                            <td style="padding: 10px;"> <input value="@customer.email" readonly size="30" /></td>
+                        </tr>
+                        <tr>
+                            <td>Street</td>
+                            <td style="padding: 10px;"> <input value="@customer.street" readonly size="20" /></td>
+                        </tr>
+                        <tr>
+                            <td>City</td>
+                            <td style="padding: 10px;"> <input value="@customer.city" readonly size="15" /></td>
+                        </tr>
+                        <tr>
+                            <td>State</td>
+                            <td style="padding: 10px;"> <input value="@customer.state" readonly size="5" /></td>
+                        </tr>
+                        <tr>
+                            <td>Zip-Code</td>
+                            <td style="padding: 10px;"> <input value="@customer.zip_code" readonly size="5" /></td>
+                        </tr>
+                        <tr>
+                            <td>Purchases:</td>
+                            <td style="padding: 10px;">
+                                <div style="width:250px; height:150px; overflow:auto; border:1px solid #ccc; padding:5px;">
+                                    @if (Model.CustomerPurchases != null && Model.CustomerPurchases.ContainsKey(customer.customer_id))
+                                    {
+                                        <ul>
+                                            @foreach (var item in Model.CustomerPurchases[customer.customer_id])
+                                            {
+                                                <li>@item</li>
+                                            }
+                                        </ul>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </table>
+            </div>
+        </div>
+        <br />
+        <div>
+            @{
+                int customerWindowSize = 4;
+                int customerStartPage = Math.Max(1, Model.CustomerPageNumber - customerWindowSize / 2);
+                int customerEndPage = Math.Min(Model.CustomerTotalPages, customerStartPage + customerWindowSize - 1);
+
+                if (customerEndPage - customerStartPage + 1 < customerWindowSize)
+                {
+                    customerStartPage = Math.Max(1, customerEndPage - customerWindowSize + 1);
+                }
+            }
+            <ul class="pagination">
+                <li class="page-item @(Model.CustomerPageNumber == 1 ? "disabled" : "")">
+                    <a class="page-link" href="@Url.Action("Index", new { customerPage = 1 })"><<<</a>
+                </li>
+                <li class="page-item @(Model.CustomerPageNumber == 1 ? "disabled" : "")">
+                    <a class="page-link" href="@Url.Action("Index", new { customerPage = Model.CustomerPageNumber - 1 })"><</a>
+                </li>
+                @for (int i = customerStartPage; i <= customerEndPage; i++)
+                {
+                    <li class="page-item @(i == Model.CustomerPageNumber ? "active" : "")">
+                        <a class="page-link" href="@Url.Action("Index", new { customerPage = i })">@i</a>
+                    </li>
+                }
+                <li class="page-item @(Model.CustomerPageNumber == Model.CustomerTotalPages ? "disabled" : "")">
+                    <a class="page-link" href="@Url.Action("Index", new { customerPage = Model.CustomerPageNumber + 1 })">></a>
+                </li>
+                <li class="page-item @(Model.CustomerPageNumber == Model.CustomerTotalPages ? "disabled" : "")">
+                    <a class="page-link" href="@Url.Action("Index", new { customerPage = Model.CustomerTotalPages })">>>></a>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+
+        <br />
+    <div class="col">
+        <div>
+
+            @{
+                var brandList = ViewBag.BrandList as IEnumerable<Assignment_3.Models.brands>;
+                var categoryList = ViewBag.CategoryList as IEnumerable<Assignment_3.Models.categories>;
+                var selectedBrandId = Request.QueryString["brandId"];
+                var selectedCategoryId = Request.QueryString["categoryId"];
+                int selectedBrand = 0, selectedCategory = 0;
+                int.TryParse(selectedBrandId, out selectedBrand);
+                int.TryParse(selectedCategoryId, out selectedCategory);
+            }
+            <form method="get" action="@Url.Action("Index", "Home")">
+                <select name="brandId" onchange="this.form.submit()">
+                    <option value="0">All Brands</option>
+                    @foreach (var brand in brandList)
+                    {
+                        <option value="@brand.brand_id" @(brand.brand_id == selectedBrand ? "selected" : "")>
+                            @brand.brand_name
+                        </option>
+                    }
+                </select>
+                <select name="categoryId" onchange="this.form.submit()">
+                    <option value="0">All Categories</option>
+                    @foreach (var category in categoryList)
+                    {
+                        <option value="@category.category_id" @(category.category_id == selectedCategory ? "selected" : "")>
+                            @category.category_name
+                        </option>
+                    }
+                </select>
+                
+            </form>
+
+
+        </div>
+        <br />
+        <div class="card">
+            <dv class="card-body">
+                <div>
+                    <span>Product Details</span>
+
+                </div>
+                <table>
+                    @foreach (var product in Model.Products)
+                    {
+                        var brandName = brandList?.FirstOrDefault(b => b.brand_id == product.brand_id)?.brand_name;
+                        var categoryName = categoryList?.FirstOrDefault(c => c.category_id == product.category_id)?.category_name;
+                        var rand = new Random(Guid.NewGuid().GetHashCode());
+                        var imageIndex = rand.Next(1, 3); // 1 or 2
+                        var imageFileName = brandName + imageIndex + ".jpeg";
+                        var imagePath = Url.Content("~/Content/Images/" + imageFileName);
+
+
+
+                            <tr>
+                                <td>Name:</td>
+                                <td style="padding: 10px;">
+                                    <div style="width:250px; overflow:auto; border:1px solid #ccc; padding:5px;">
+
+                                        @product.product_name" 
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Brand:</td>
+                                <td style="padding: 10px;">
+                                    <input value="@brandName" readonly size="10" />
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Category:</td>
+                                <td style="padding: 10px;">
+                                    <input value="@categoryName" readonly size="20" />
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Model Year:</td>
+                                <td style="padding: 10px;">
+                                    <input value="@product.model_year" readonly size="5" />
+                                </td>
+                                <td rowspan="3">
+
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>List Price:</td>
+                                <td style="padding: 10px;">
+                                    <input value="@product.list_price" readonly size="5" />
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 10px;">
+                                <img src="@imagePath" alt="@brandName" style="max-width:100px;max-height:100px;" />
+                                </td>
+
+                            </tr>
+                            <tr><td colspan="2"><hr /></td></tr>
+                            
+                    }
+                    
+                </table>
+                
+            </div>
+        </div>
+    </div>
+
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        function allowOnlyLetters(e) {
+            const char = String.fromCharCode(e.which);
+            if (!/[a-zA-Z]/.test(char) && e.which !== 8 && e.which !== 32) {
+                e.preventDefault();
+            }
+        }
+        document.querySelectorAll('input[name="first_name"], input[name="last_name"]').forEach(function (input) {
+            input.addEventListener('keypress', allowOnlyLetters);
+        });
+    });
+    document.addEventListener("DOMContentLoaded", function () {
+        var phoneInput = document.querySelector('input[name="phone"]');
+        phoneInput.addEventListener('input', function () {
+            // Remove non-digits
+            this.value = this.value.replace(/\D/g, '');
+            // Limit to 10 digits
+            if (this.value.length > 10) {
+                this.value = this.value.slice(0, 10);
+            }
+        });
+    });
+
+</script>
+
+
+
+
